@@ -1,0 +1,507 @@
+# =====================================================================================
+#  SITE.CONFIG.YML  -  the ONE file you edit to make this website yours.
+# =====================================================================================
+#  1. Change the text after each colon.   2. Swap the pictures in /photos (same file names, or
+#  update the paths below).   3. Save, push to GitHub, and the site rebuilds in about a minute.
+#
+#  Rules of thumb
+#   * Keep the indentation (the spaces at the start of each line) exactly as it is.
+#   * Wrap text in "quotes" if it contains a colon (:) or starts with a symbol.
+#   * Lines starting with # are notes to you. They never show on the site.
+#   * You can write {phone}, {email}, {company}, {short}, {city}, {region}, {state}, {street}
+#     and {hours} inside any text.
+#     They are replaced with the values from the "business" section, so you only type them once.
+#   * Text can contain a link like [words to click](page.html). A blank line starts a new paragraph
+#     (use "text: |-" instead of "text: >-" for a field that needs one).
+#   * To add a service, review, FAQ or town, copy one "- " item and edit the copy.
+#   * No prices are shown anywhere on this template. Add your own only if the client asks.
+# =====================================================================================
+
+# ---------- 1. SITE SETTINGS ----------------------------------------------------------
+site:
+  # The public web address of the finished site, with https:// and a final slash.
+  url: https://martialsystems.github.io/tree-service-demo/
+  # true  = shows "demo / fictional company" notices (for sales demos).
+  # false = a real client site: removes every demo notice.
+  demo: true
+  # Where the quote form sends requests. Leave "" and the form only shows a confirmation.
+  # Works with any form service that accepts a normal form post and returns JSON
+  # (for example Formspree or Web3Forms): paste the endpoint address they give you.
+  form_endpoint: ""
+  # Extra hidden fields some form services need, like  access_key: "your-key". Usually empty.
+  form_extra_fields: {}
+  # Show "Site by Martial Web Studios" in the footer of a real (demo: false) site.
+  show_credit: true
+
+# ---------- 2. BUSINESS ---------------------------------------------------------------
+business:
+  name: Hollowell Tree Care
+  tagline: "{city}, {region} · since 2004"          # small line under the name in the header
+  short_name: Hollowell                               # short form used inside sentences
+  trade: tree service company                         # used in demo notices and the privacy page
+  schema_type: LocalBusiness                          # for Google. Leave as is.
+  phone: (614) 555-0142                               # 10 digits; every call button uses it
+  email: office@hollowell-tree.example
+  license: Fully insured · Workers' compensation coverage     # optional footer line, or ""
+  address:
+    street: 880 Quarry Lane
+    city: Fenwick Hollow
+    state: OH
+    state_full: Ohio                            # written out, used in titles
+    zip: "43000"
+  hours:                                              # one line per day or group of days
+    - days: Mon – Fri
+      time: 7:00 AM – 5:30 PM
+    - days: Sat
+      time: 8:00 AM – noon
+    - days: Sun
+      time: Closed
+  hours_note: Storm line answered 24/7 at the same number.
+  social:                                             # delete a line you don't use, or leave url ""
+    - label: Facebook
+      url: ""
+    - label: Instagram
+      url: ""
+    - label: Google reviews
+      url: ""
+
+# ---------- 3. LOOK: colours and logo mark ---------------------------------------------
+theme:
+  primary: "#14301f"        # dark colour: header marks, dark bands, footer accents. Must be dark.
+  accent: "#2e7d32"         # buttons and highlights. Must be dark enough for white text.
+  accent_light: "#9bd8a4"   # accent used on dark backgrounds. Optional.
+  link: ""                  # text link colour. Leave "" to use a darker accent.
+logo:
+  icon: tree                # tree | gable | house | hammer | wrench   (the small mark by the name)
+
+# ---------- 4. BUTTON AND MENU WORDS ---------------------------------------------------
+labels:
+  nav_services: Services
+  nav_process: How it works
+  nav_reviews: Reviews
+  nav_area: Service area
+  nav_faq: FAQ
+  services_heading: What we do                        # heading above the services
+  call_label: Call or text                            # tiny label above the phone number in the header
+  cta_short: Free quote                               # header button, mobile bar, footer link
+  cta_long: Get a free quote                          # hero button
+  cta_request: Request a free quote                   # button in the bottom banner
+  cta_dock: Quote                                     # word on the floating contact bar
+  hours_heading: Office hours
+  address_label: "Office and yard:"
+  faq_help: "Don't see yours? Call"
+
+# ---------- 5. HOME PAGE ---------------------------------------------------------------
+home:
+  search:                                             # what Google shows
+    title: "{company} | Tree service in {city}, {region}"
+    description: >-
+      Family-owned tree service in {city}, {region} since 2004. Tree removal,
+      pruning, stump grinding, storm cleanup and tree health checks. Call {phone}.
+    share_text: "Tree removal, pruning, stump grinding and storm cleanup in {city}, {region}."
+
+  hero:                                               # the first screen
+    eyebrow: "Tree removal and care · {city}, {region}"
+    headline: Big trees, handled safely, and your yard left cleaner than we found it.
+    intro: >-
+      Removals, pruning, stump grinding and storm cleanup by our own trained,
+      insured crew. You get one crew lead from the first walk-around to the last
+      pass with the rake.
+    highlights:                                       # three short proof points
+      - Family-owned since 2004
+      - Fully insured, with workers' compensation
+      - Certified arborist on staff
+    photo: /photos/hero.jpg
+    photo_description: >-
+      Two-story house with a large, healthy oak in the front yard in late
+      afternoon light
+    photo_caption: A mature oak pruned for clearance and deadwood, Maple Run
+
+  at_a_glance:                                        # the strip under the hero (4 items)
+    - title: Free site visits
+      detail: We look at the tree before we talk about the job
+    - title: Written quotes
+      detail: Clear scope, no pressure, good for 60 days
+    - title: Storm line
+      detail: Answered 24/7 when a tree comes down
+    - title: Cleanup included
+      detail: Wood, brush and sawdust handled
+
+  services:
+    intro: >-
+      Residential tree work within about 40 miles of {city}, from a single
+      stump to a whole lot of trees that need to come down.
+    items:                                            # each service has a photo; page: feature links to the storm page
+      - title: Tree removal
+        text: >-
+          Dead, leaning or in the wrong place. We take trees down in sections
+          with ropes and rigging, so lawns, roofs and fences stay untouched.
+        photo: /photos/removal.jpg
+        photo_description: >-
+          Arborist in a white helmet and climbing harness working high in a large
+          tree with rigging ropes
+        anchor: removal
+      - title: Pruning and trimming
+        text: >-
+          Deadwood removal, crown thinning, clearance from roofs and wires, and
+          shaping that keeps the tree healthy instead of just smaller.
+        photo: /photos/pruning.jpg
+        photo_description: Arborist in a lift bucket trimming branches of a tree beside a house
+        anchor: pruning
+      - title: Stump grinding
+        text: >-
+          We grind stumps below grade so you can seed, sod or plant again. Chips
+          can stay as mulch or go with us.
+        photo: /photos/stump.jpg
+        photo_description: Stump grinder cutting down a stump in a backyard with wood chips flying
+        anchor: stumps
+      - title: Storm and emergency work
+        text: |-
+          Trees and limbs on houses, fences, cars and driveways. We make it safe first, then clear it.
+
+          [What to do when a tree comes down](storm-cleanup.html)
+        photo: /photos/emergency.jpg
+        photo_description: Large fallen limb lying across a backyard fence after a windstorm
+        anchor: storm
+        page: feature
+      - title: Tree health checks
+        text: >-
+          For buyers, sellers, or any tree you're worried about. You get an
+          honest written read on what's wrong, what's fine, and what to do next.
+        photo: /photos/assess.jpg
+        photo_description: Gloved hand on a tree trunk with a measuring tape wrapped around it
+        anchor: health
+    last_card:
+      title: Not sure what you need?
+      text: >-
+        Tell us what you're looking at, like a leaning maple or a branch over the
+        roof, and we'll come take a look. Site visits are free.
+      button: Book a free site visit
+
+  band:                                               # the dark call-to-action band
+    label: Storm line, 24/7
+    headline: Tree down after last night's wind?
+    text: >-
+      If a tree is on the house, a car or the road, call us and we'll send a crew
+      to make it safe, usually the same day. If it's only a worry, book a site
+      visit before the next storm so you know what's up there.
+    button: After-storm checklist
+    photo: /photos/storm.jpg
+    photo_description: >-
+      Large tree fallen across a suburban driveway beside a house under dark
+      storm clouds
+
+  why:
+    label: Why {short}
+    headline: Trees are heavy. We act like it.
+    text: >-
+      After every storm, out-of-town crews with no insurance knock on doors. We've
+      worked out of the same yard in {city} for 22 years, and we answer our own phone.
+    points:
+      - title: Our crew, not subcontractors
+        text: >-
+          The people in your tree are {short} employees, trained together and
+          covered by our insurance.
+      - title: Written, clear quotes
+        text: >-
+          Every quote says what comes down, what gets pruned, what is hauled away
+          and what stays. No surprises on the day.
+      - title: Cleanup included
+        text: >-
+          Brush hauled, sawdust raked, and a final pass for nails, wire and
+          branches before we leave.
+      - title: Careful around your property
+        text: >-
+          Plywood over lawns, ropes to lower heavy limbs, and a talk about what
+          could be in the way before the first cut.
+
+  process:
+    headline: From first call to final walk-through
+    steps:
+      - title: Site visit
+        text: >-
+          Your crew lead walks the property, looks at the tree and its
+          surroundings, and listens to what you want. About half an hour.
+      - title: Written quote
+        text: >-
+          You get a clear written quote by email, usually within two business
+          days.
+      - title: Scheduling
+        text: >-
+          We set a day that works, and tell you what to move: cars, patio
+          furniture, anything near the tree.
+      - title: Work day
+        text: >-
+          The crew arrives early, sets up, and works safely and steadily. Most
+          single-tree jobs are done in a day.
+      - title: Final walk-through
+        text: >-
+          Your crew lead walks the yard with you, and the job is done when you
+          say it is.
+
+  reviews:
+    headline: What homeowners say
+    note: >-
+      Sample reviews written for this demo. A live site would show real reviews
+      with a link to where they were posted.
+    items:
+      - quote: >-
+          A huge silver maple was leaning over our garage. They had it down in
+          pieces by lunch and you couldn't tell they'd been here. Not a rut in the lawn.
+        name: Gwen H.
+        town: Fenwick Hollow
+        job: tree removal
+      - quote: >-
+          Another outfit told me my old oak had to go. {short} looked at it,
+          pruned out the dead limbs, and said it had decades left. That's honesty
+          I'll pay for again.
+        name: Raymond K.
+        town: Alder Crossing
+        job: pruning
+      - quote: >-
+          A limb came through the fence at 11 at night. Someone answered, and a
+          crew was out the next morning. The yard was cleaner than before the storm.
+        name: Tasha and Mike B.
+        town: Brindle Ford
+        job: storm cleanup
+
+  service_area:
+    headline: "{city} and about 40 miles around"
+    text: >-
+      We stay close so we can get back to you fast, for the job and for anything
+      after. Outside these towns? Call anyway. For larger jobs we travel farther.
+    towns:
+      - Fenwick Hollow
+      - Alder Crossing
+      - Brindle Ford
+      - Cutler Heights
+      - Marrow Creek
+      - Pennock Falls
+      - Stoneleigh
+      - Tamarack Run
+      - Upper Wick
+      - West Hadley
+
+  faq:
+    headline: Questions people ask us
+    items:
+      - question: How do I know if a tree needs to come down?
+        answer: >-
+          A tree that is dead, leaning in a way it wasn't before, split at the
+          trunk, or showing mushrooms near the base is a concern. A healthy tree
+          with a few dead branches usually just needs pruning. We'll tell you which, and why.
+      - question: Do I need a permit to remove a tree?
+        answer: >-
+          Some towns and homeowner associations require one, especially for large
+          trees or trees near the street. We'll tell you what applies to your
+          address and can help with the paperwork.
+      - question: Do you haul everything away?
+        answer: >-
+          Yes. Brush and logs leave with us unless you'd like the wood for a fire
+          pit or the chips for mulch. Just tell the crew lead.
+      - question: What about trees near power lines?
+        answer: >-
+          We don't work inside the safe distance around live lines. If a tree is
+          touching or near a utility line, we'll help you contact the utility so
+          the line is made safe first.
+      - question: Will my insurance cover storm damage?
+        answer: >-
+          Often, when a tree falls on a house or other structure. We take dated
+          photos and give you a written description of the work for your
+          adjuster. You stay in charge of the claim.
+      - question: How deep do you grind a stump?
+        answer: >-
+          Usually about 8 to 12 inches below the surface, deeper if you plan to
+          plant a new tree in the same spot. We'll agree on it before we start.
+      - question: When is the best time to prune?
+        answer: >-
+          For most trees, late fall through winter, while they are dormant. Dead
+          or dangerous limbs should come out any time of year.
+
+  bottom_banner:
+    headline: Get a straight answer about your tree.
+    text: >-
+      Free site visit and a clear written quote. Most quotes are ready within two
+      business days.
+
+# ---------- 6. STORM / EMERGENCY PAGE --------------------------------------------------
+# This page is linked from the menu and from the services list. Rewrite it for any
+# trade's "most common worry" page.
+feature:
+  slug: storm-cleanup                  # page address: yoursite/storm-cleanup.html
+  nav_label: Storm cleanup             # word in the top menu
+  menu_label: Storm damage and emergencies
+  title: Storm damage and fallen trees
+  meta_description: >-
+    What to do when a tree or limb comes down: stay safe, document, and call for
+    emergency help. {company}, {city}, {state}.
+  intro: >-
+    What to do in the first hours after a tree or large limb comes down, and how
+    we help make it safe without making things worse.
+  call_button: Storm line
+  book_button: Book a site visit
+  checklist:
+    headline: The first hours
+    items:
+      - title: Stay clear of power lines
+        text: Treat every line as live, even if it looks dead. Keep people, pets and vehicles away and call the utility.
+      - title: Keep everyone back
+        text: A damaged tree or hung-up limb can fall or shift without warning. Stay out from under it.
+      - title: Don't cut a tree under tension
+        text: Leaning, bent or pinned trees hold stored force. Cutting them is how people get hurt. Leave it for a crew.
+      - title: Take photos
+        text: Wide shots of the whole tree, close-ups of the damage, and anything it hit. Note the date and time of the storm.
+      - title: Call us to make it safe
+        text: Emergency work protects the house and the people in it, and most insurance policies expect you to prevent further damage.
+    photo: /photos/emergency.jpg
+    photo_description: Large fallen limb lying across a backyard fence after a windstorm
+    caption: A limb that came down in a windstorm. We cut it in sections and clear it away.
+  signs:
+    headline: Signs a tree may fail
+    intro: "These are what we look for during a site visit:"
+    items:
+      - Cracks or splits in the trunk or at a fork
+      - A lean that is new, or soil lifting at the base
+      - Dead branches in the upper canopy
+      - Mushrooms or soft, hollow wood near the roots
+      - Large limbs hanging over the roof, wires or a play area
+    outro: >-
+      If you see any of these, don't wait for the next storm. A site visit is
+      free and you'll get an honest answer.
+    photo: /photos/assess.jpg
+    photo_description: Gloved hand on a tree trunk with a measuring tape wrapped around it
+    caption: Measuring and inspecting a trunk during a tree health check.
+  steps:
+    headline: How an emergency call works
+    intro: You call, a person answers, and we tell you what to expect.
+    items:
+      - title: You call the storm line
+        text: A real person picks up, asks what happened and who is safe, and tells you what to do while you wait.
+      - title: We send a crew
+        text: Usually the same day, and within hours if there is a hazard to people or buildings.
+      - title: We make it safe
+        text: Hazard limbs come off first. Anything on a roof, car or power service gets handled with the right equipment.
+      - title: We clear and clean up
+        text: Wood is cut up and hauled, or stacked for you. Brush and sawdust are cleaned up before we go.
+      - title: You get the paperwork
+        text: Dated photos and a written description of the work for your insurance company. The claim stays yours.
+    note:
+      title: Watch out for storm chasers
+      text: >-
+        Be careful with anyone who knocks on your door right after a storm, asks
+        for full payment up front, or can't show proof of insurance. A local company
+        with a permanent address and references won't need to.
+
+# ---------- 7. QUOTE FORM PAGE ---------------------------------------------------------
+estimate:
+  title: Free tree quote
+  meta_description: >-
+    Request a free site visit and written quote from {company} in {city}, {state}.
+    Tree down right now? Call {phone}.
+  heading: Request a free quote
+  intro: >-
+    Tell us about the tree and what you're seeing. Your crew lead will call you
+    within one business day to set up a site visit.
+  needs_legend: What do you need?
+  needs:                               # tap-to-choose options (value is what gets sent)
+    - Tree removal
+    - Pruning or trimming
+    - Stump grinding
+    - Storm or emergency work
+    - {value: Tree health check, label: Tree health check}
+    - {value: Not sure, label: Not sure yet}
+  selects:                             # up to two extra drop-down questions
+    - name: size
+      label: Tree size
+      options: [Not sure, Small (under 30 ft), Medium (30 to 60 ft), Large (over 60 ft)]
+    - name: where
+      label: Where is it
+      options: [Back yard, Front yard, Near the house, Near power lines, Near a fence or road]
+  radios:                              # extra choose-one questions
+    - name: hazard
+      legend: Is a tree on a building, car or road right now?
+      options: ["Yes", "No", Not sure]
+      default: No
+    - name: time
+      legend: Best time to call
+      options:
+        - Morning
+        - Afternoon
+        - {value: Evening, label: After 5 PM}
+        - {value: Any, label: Any time}
+      default: Any
+  note_label: What are you seeing?
+  note_hint: For example "leaning maple over the garage" or "big limb down after Tuesday's storm".
+  submit_label: Send request
+  done_title: Request received
+  done_text: Thanks. Our office has your request and will call you to set up a site visit.
+  urgent:                              # the dark box beside the form
+    title: Tree down right now?
+    text: The storm line is answered 24/7 and we can usually send a crew the same day.
+  next_steps:
+    - We call within one business day.
+    - Your crew lead visits and looks at the tree, about half an hour.
+    - You get a clear written quote by email.
+
+# ---------- 8. CHAT HELPER ---------------------------------------------------------------
+# The little chat button answers common questions from the text below (in demo mode, no AI,
+# nothing is sent anywhere). "k" = words a visitor might type, "a" = the answer,
+# "n" = optional follow-up question ("c: true" also offers to leave contact details).
+chat:
+  greeting: Hi! Ask about free site visits, quotes, removals, pruning, storm cleanup or our hours.
+  fallback: I'm not sure about that one. Leave your details below and the office will get back to you, or call {phone}.
+  leadAsk: Happy to set that up. Leave your name and a phone number or email below and the office will call to schedule.
+  leadThanks: Thanks{name}! On the live site, your details would go to the office by email and a crew lead would call you to schedule the site visit.
+  noItem: I don't see "{thing}" listed on this site, so I can't answer that. Leave your details below and the office will get back to you.
+  noItemGeneric: I don't see that on this site, but the office can answer it. Leave your details below and they'll get back to you.
+  contactIntro: The office will get back to you.
+  noteHint: What are you seeing? For example, a leaning tree or a broken limb. (300 characters max)
+  no_price: The site doesn't list a price for that. Site visits are free and you get a clear written quote, usually within two business days. Leave your details below and the office will get back to you.
+  items:                               # answers about specific services
+    - k: [tree removal, remove, take down, cut down, removal]
+      a: Removals are done in sections with ropes and rigging so the lawn, roof and fences stay untouched. Brush and logs are hauled away. See [tree removal](./#removal).
+    - k: [prune, pruning, trim, trimming, deadwood, thinning]
+      a: Pruning covers deadwood removal, crown thinning, clearance from roofs and wires, and shaping that keeps the tree healthy. See [pruning](./#pruning).
+    - k: [stump, grinding, grind]
+      a: Stumps are ground below grade so you can seed, sod or plant again. Chips can stay as mulch or go with us. See [stump grinding](./#stumps).
+    - k: [health, sick, dying, disease, inspect, inspection, assess]
+      free: true
+      a: Site visits are free. You get an honest written read on what's wrong, what's fine and what to do next. See [tree health checks](./#health).
+    - k: [estimate, quote]
+      free: true
+      a: Quotes are free, written and clear, good for 60 days, and usually ready within two business days. You can request one on [the quote page](estimate.html).
+      contact: true
+  answers:                             # general answers; "priority: true" is checked first
+    - priority: true
+      k: [tree on, fell on, fallen, tree down, emergency, on the house, on my roof, power line]
+      a: For a tree on a building, car or road, call the storm line at {phone}. It's answered 24/7. Keep everyone back, and if a power line is involved stay far away and call the utility first.
+    - k: [hour, open, close, saturday, sunday, weekend, when]
+      a: "The office is open {hours}. The storm line at {phone} is answered 24/7."
+      n: {q: "Want to schedule a free site visit?", c: true}
+    - k: [price, cost, how much, expensive, rates]
+      a: The site doesn't list prices. Site visits are free and you get a clear written quote. See [the FAQ](./#faq).
+      n: {q: "Want to schedule a free site visit for a written quote?", c: true}
+    - k: [storm, wind, insurance, claim, adjuster, damage]
+      a: Storm damage work includes making it safe, clearing it, dated photos and a written description for your adjuster. The claim stays yours. See [the storm page](storm-cleanup.html).
+      n: {q: "Want a free storm damage site visit?", c: true}
+    - k: [look at, free]
+      a: Site visits are free. You get an honest read on the tree and a clear written quote. Want to schedule one?
+      n: {c: true}
+    - k: [how long, one day]
+      a: Most single-tree jobs take a day; larger jobs may take two. We won't work in high wind or lightning.
+      n: {q: "Want a written quote first?", c: true}
+    - k: [permit, license, insured, insurance coverage, subcontract]
+      a: Family-owned since 2004, fully insured with workers' compensation, and the crew are our own employees, not subcontractors. We'll tell you if your town needs a permit.
+      n: {q: "Want to schedule a free site visit?", c: true}
+    - k: [area, where, serve, town, miles, address, location]
+      a: We work within about 40 miles of {city}, {state}, and we travel farther for larger jobs. The office and yard are at {street}. See [service area](./#area).
+      n: {q: "Want a free site visit at your home?", c: true}
+    - k: [financ, payment, pay]
+      a: The site doesn't cover payment or financing. Leave your details below and the office can go over it, or call {phone}.
+    - k: [be home, be there, during the work, pets]
+      a: You don't need to be home, but we do walk the finished work with you. Please keep pets inside and move cars away from the tree.
+      n: {q: "Want to schedule a free site visit?", c: true}
+    - k: [phone, call, contact, email]
+      a: Call {phone} or email {email}.
+    - k: [hi, hello, hey]
+      a: Hi! Need a quote, a pruning, or help after a storm?

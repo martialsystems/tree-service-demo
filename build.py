@@ -1,0 +1,420 @@
+#!/usr/bin/env python3
+"""Build the whole site into _site/ from ONE file: site.config.yml (plus the pictures in photos/).
+
+    python build.py        ->  writes _site/ (open _site/index.html to look at it)
+
+GitHub Actions runs this on every push to main and publishes _site/ to GitHub Pages.
+Nothing here needs editing to re-brand the site: change site.config.yml and the photos.
+"""
+import datetime
+import hashlib
+import json
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+
+import yaml
+from jinja2 import Environment, FileSystemLoader, StrictUndefined
+from markupsafe import Markup, escape
+from PIL import Image, ImageDraw, ImageOps
+
+from sep import sep
+
+ROOT = pathlib.Path(__file__).resolve().parent
+CONFIG = "site.config.yml"
+OUT = ROOT / "_site"
+CACHE = ROOT / ".imgcache"
+SIZES = {"hero": "(min-width: 960px) 560px, 100vw",
+         "card": "(min-width: 1100px) 340px, (min-width: 640px) 45vw, 100vw",
+         "half": "(min-width: 960px) 520px, 100vw"}
+MAX_W = 1600  # phone uploads are often 4000 px wide; nothing on the page needs more than this
+ARROW = Markup('<svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M7 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>')
+WARN = []
+
+
+def fail(msg):
+    sys.exit(f"\nsite.config.yml: {msg}\n")
+
+
+def load_config():
+    try:
+        cfg = yaml.safe_load((ROOT / CONFIG).read_text(encoding="utf-8")) or {}
+    except yaml.YAMLError as e:
+        fail(f"the file is not valid YAML (check indentation and quotes). {e}")
+    for key in ("site", "business", "theme", "logo", "labels", "home", "feature", "estimate", "chat"):
+        if not isinstance(cfg.get(key), dict):
+            fail(f"the '{key}:' section is missing")
+    return cfg
+
+
+def slug(s):
+    return re.sub(r"[^a-z0-9]+", "-", str(s).lower()).strip("-") or "item"
+
+
+def digits(phone):
+    d = re.sub(r"\D", "", str(phone))
+    if len(d) == 10:
+        d = "1" + d
+    if len(d) != 11:
+        fail(f"phone number '{phone}' needs 10 digits, like (555) 010-0142")
+    return d
+
+
+def fill_tokens(node, tokens):
+    """Replace {phone}, {email}, {company}, {short}, {city}, {region}, {state}, {street}, {hours} in every text value of the config."""
+    if isinstance(node, str):
+        for k, v in tokens.items():
+            node = node.replace("{" + k + "}", v)
+        return node
+    if isinstance(node, list):
+        return [fill_tokens(x, tokens) for x in node]
+    if isinstance(node, dict):
+        return {k: fill_tokens(v, tokens) for k, v in node.items()}
+    return node
+
+
+# ---------- colours ----------
+def rgb(h):
+    h = str(h).strip().lstrip("#")
+    if len(h) == 3:
+        h = "".join(c * 2 for c in h)
+    if not re.fullmatch(r"[0-9a-fA-F]{6}", h):
+        fail(f"'{h}' is not a colour. Use a hex code like #2f6b3a")
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def hexs(c):
+    return "#%02x%02x%02x" % tuple(round(max(0, min(255, v))) for v in c)
+
+
+def mix(a, b, t):
+    return tuple(x + (y - x) * t for x, y in zip(a, b))
+
+
+def lum(c):
+    def f(v):
+        v /= 255
+        return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+    r, g, b = (f(v) for v in c)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrast(a, b):
+    la, lb = sorted((lum(a), lum(b)), reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+def make_theme(t):
+    primary, accent = rgb(t["primary"]), rgb(t["accent"])
+    white, black = (255, 255, 255), (0, 0, 0)
+    if contrast(accent, white) < 4.5:
+        fail(f"theme.accent {t['accent']} is too light for white button text (contrast {contrast(accent, white):.1f}, needs 4.5). Pick a darker accent.")
+    if contrast(primary, white) < 7:
+        fail(f"theme.primary {t['primary']} is too light for white text on it (contrast {contrast(primary, white):.1f}, needs 7). Pick a darker primary.")
+    acc_d = mix(accent, black, 0.22)
+    acc_l = rgb(t["accent_light"]) if t.get("accent_light") else mix(accent, white, 0.5)
+    if contrast(acc_l, primary) < 4.5:
+        fail(f"theme.accent_light is too dark to read on the primary colour (contrast {contrast(acc_l, primary):.1f}, needs 4.5). Pick a lighter accent_light.")
+    link = rgb(t["link"]) if t.get("link") else acc_d
+    if contrast(link, white) < 4.5:
+        fail("theme.link is too light to read on white. Pick a darker link colour.")
+    return dict(primary=hexs(primary), primary2=hexs(mix(primary, white, 0.08)), accent=hexs(accent), accent_dark=hexs(acc_d),
+                accent_light=hexs(acc_l), link=hexs(link), tint=hexs(mix(accent, white, 0.9)), ring=hexs(mix(accent, white, 0.68)))
+
+
+# ---------- logo mark ----------
+ICONS = {  # drawn on a 38 x 38 grid. ("line", points, width, colour)  ("poly", points, colour)
+    "gable": [("line", [(7, 22), (19, 11), (31, 22)], 3.4, "accent"), ("line", [(11, 27.5), (27, 27.5)], 2.4, "white")],
+    "tree": [("poly", [(19, 6), (28, 18), (10, 18)], "accent"), ("poly", [(19, 12), (30, 26), (8, 26)], "accent"),
+             ("line", [(19, 26), (19, 32)], 3.4, "white")],
+    "hammer": [("line", [(12, 30), (24, 16)], 3.6, "white"), ("line", [(15, 10), (29, 22)], 5.4, "accent")],
+    "house": [("poly", [(19, 7), (31, 18), (27, 18), (27, 30), (11, 30), (11, 18), (7, 18)], "accent"),
+              ("poly", [(16.5, 30), (16.5, 22), (21.5, 22), (21.5, 30)], "primary")],
+    "wrench": [("line", [(11, 29), (24, 16)], 4.2, "white"), ("line", [(20, 10), (28, 18)], 6.2, "accent")],
+}
+
+
+def logo_svg(icon, th, size=None, root_svg=False):
+    if icon not in ICONS:
+        fail(f"logo.icon '{icon}' is not one of: {', '.join(ICONS)}")
+    col = dict(accent=th["accent_light"], white="#ffffff", primary=th["primary"])
+    parts = [f'<rect width="38" height="38" rx="5" fill="{th["primary"]}"/>']
+    for sh in ICONS[icon]:
+        if sh[0] == "line":
+            pts = " ".join(f"{x},{y}" for x, y in sh[1])
+            parts.append(f'<polyline points="{pts}" fill="none" stroke="{col[sh[3]]}" stroke-width="{sh[2]}" stroke-linejoin="miter" stroke-linecap="butt"/>')
+        else:
+            pts = " ".join(f"{x},{y}" for x, y in sh[1])
+            parts.append(f'<polygon points="{pts}" fill="{col[sh[2]]}"/>')
+    attrs = 'xmlns="http://www.w3.org/2000/svg" ' if root_svg else 'width="38" height="38" aria-hidden="true" focusable="false" '
+    return f'<svg {attrs}viewBox="0 0 38 38">' + "".join(parts) + "</svg>"
+
+
+def logo_png(icon, th, path, size=180):
+    k = size / 38 * 4  # draw 4x then shrink for smooth edges
+    im = Image.new("RGB", (round(38 * k), round(38 * k)), th["primary"])
+    dr = ImageDraw.Draw(im)
+    col = dict(accent=th["accent_light"], white="#ffffff", primary=th["primary"])
+    for sh in ICONS[icon]:
+        pts = [(x * k, y * k) for x, y in sh[1]]
+        if sh[0] == "line":
+            dr.line(pts, fill=col[sh[3]], width=round(sh[2] * k), joint="curve")
+        else:
+            dr.polygon(pts, fill=col[sh[2]])
+    im.resize((size, size), Image.LANCZOS).save(path)
+
+
+# ---------- photos ----------
+_done = {}
+
+
+def photo_path(value):
+    if not value:
+        fail("a photo field is empty. Every photo needs a picture, like photos/hero.jpg")
+    p = (ROOT / str(value).lstrip("/")).resolve()
+    if ROOT / "photos" not in p.parents or not p.is_file():
+        fail(f"photo '{value}' was not found in the photos folder")
+    return p
+
+
+def variants(value):
+    """Make AVIF and WebP sizes once per source file. Names carry a content hash so a swapped photo never shows a stale cached copy."""
+    src = photo_path(value)
+    if src in _done:
+        return _done[src]
+    digest = hashlib.sha256(src.read_bytes()).hexdigest()[:8]
+    stem = f"{slug(src.stem)}-{digest}"
+    im = ImageOps.exif_transpose(Image.open(src)).convert("RGB")
+    if im.width > MAX_W:
+        im = im.resize((MAX_W, round(im.height * MAX_W / im.width)), Image.LANCZOS)
+    w0, h0 = im.size
+    ws = [640, 960, w0] if w0 >= 1280 else [480, 800, w0]
+    ws = sorted({w for w in ws if w <= w0})
+    CACHE.mkdir(exist_ok=True)
+    (OUT / "img").mkdir(parents=True, exist_ok=True)
+    for w in ws:
+        r = im.resize((w, round(h0 * w / w0)), Image.LANCZOS) if w != w0 else im
+        for ext, kw in (("avif", {"quality": 58, "speed": 4}), ("webp", {"quality": 80, "method": 6})):
+            name = f"{stem}-{w}.{ext}"
+            cached = CACHE / name
+            if not cached.exists():
+                r.save(cached, **kw)
+            shutil.copy(cached, OUT / "img" / name)
+    _done[src] = (stem, ws, (w0, h0))
+    return _done[src]
+
+
+def srcset(stem, ws, ext):
+    return ", ".join(f"img/{stem}-{w}.{ext} {w}w" for w in ws)
+
+
+def img(value, kind, alt):
+    stem, ws, (w, h) = variants(value)
+    if not alt:
+        WARN.append(f"photo {value} has no description; screen readers will skip it")
+    att = 'fetchpriority="high"' if kind == "hero" else 'loading="lazy" decoding="async"'
+    mid = ws[min(1, len(ws) - 1)]
+    a = escape(alt or "")
+    return Markup(f'<picture><source type="image/avif" srcset="{srcset(stem, ws, "avif")}" sizes="{SIZES[kind]}">'
+                  f'<source type="image/webp" srcset="{srcset(stem, ws, "webp")}" sizes="{SIZES[kind]}">'
+                  f'<img src="img/{stem}-{mid}.webp" alt="{a}" width="{w}" height="{h}" {att}></picture>')
+
+
+# ---------- text ----------
+LINK = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
+
+
+def inline(s):
+    """Escape owner text, then allow [link text](page.html) links."""
+    out, last = [], 0
+    for m in LINK.finditer(s):
+        out.append(escape(s[last:m.start()]))
+        url = m.group(2)
+        if not re.match(r"^(https?:|mailto:|tel:|[\w./#-]+$)", url):
+            url = "#"
+        out.append(Markup('<a href="{}">{}</a>').format(url, m.group(1)))
+        last = m.end()
+    out.append(escape(s[last:]))
+    return Markup("").join(out)
+
+
+def para(s):
+    parts = [p.strip() for p in re.split(r"\n\s*\n", str(s or "")) if p.strip()]
+    return Markup("").join(Markup("<p>{}</p>").format(inline(" ".join(p.split()))) for p in parts)
+
+
+def unquote(s):
+    return str(s or "").strip().strip('"“”').strip()
+
+
+# ---------- hours for search engines ----------
+DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+
+
+def day_index(tok):
+    t = tok.strip().lower()[:3]
+    for i, d in enumerate(DAYS):
+        if d.lower().startswith(t) and len(t) >= 2:
+            return i
+    return None
+
+
+def parse_days(text):
+    out = []
+    for chunk in re.split(r"[,&/]|\band\b", text):
+        ends = [x for x in re.split(r"\s*(?:–|—|-|to|through|thru)\s*", chunk.strip()) if x]
+        idx = [day_index(x) for x in ends]
+        if not idx or None in idx or len(idx) > 2:
+            return None
+        a, b = idx[0], idx[-1]
+        out += [DAYS[i % 7] for i in range(a, (b if b >= a else b + 7) + 1)]
+    return out
+
+
+def parse_time(t):
+    t = t.strip().lower().replace(".", "")
+    if t == "noon":
+        return "12:00"
+    if t == "midnight":
+        return "24:00"
+    m = re.fullmatch(r"(\d{1,2})(?::(\d\d))?\s*(am|pm)", t)
+    if not m:
+        return None
+    h = int(m.group(1)) % 12 + (12 if m.group(3) == "pm" else 0)
+    return f"{h:02d}:{m.group(2) or '00'}"
+
+
+def opening_hours(rows):
+    specs = []
+    for r in rows or []:
+        days, time = str(r.get("days", "")), str(r.get("time", ""))
+        if time.strip().lower() == "closed":
+            continue
+        d = parse_days(days)
+        span = re.split(r"\s*(?:–|—|-|to)\s*", time.strip())
+        oc = [parse_time(x) for x in span] if len(span) == 2 else [None]
+        if not d or None in oc:
+            WARN.append(f"hours row '{days}: {time}' kept on the page but left out of the Google data (format not recognised)")
+            continue
+        specs.append({"@type": "OpeningHoursSpecification", "dayOfWeek": d if len(d) > 1 else d[0], "opens": oc[0], "closes": oc[1]})
+    return specs
+
+
+def hours_sentence(rows):
+    parts = []
+    for r in rows or []:
+        t = str(r.get("time", "")).strip()
+        parts.append(f"{r.get('days', '')}: {t}" if t.lower() != "closed" else f"{r.get('days', '')}: closed")
+    return ", ".join(parts)
+
+
+# ---------- chat widget data ----------
+def chat_config(chat, biz):
+    out = {k: v for k, v in chat.items() if k not in ("items", "answers", "no_price")}
+    out["business"] = biz["name"]
+    default_np = chat.get("no_price")
+    items = []
+    for it in chat.get("items") or []:
+        it = dict(it)
+        if it.pop("free", False) is False and default_np and "noPrice" not in it:
+            it["noPrice"] = default_np
+        items.append(it)
+    out["items"] = items
+    out["answers"] = chat.get("answers") or []
+    return out
+
+
+def opts(lst):
+    """Choices can be plain words or {value:, label:} pairs. Return pairs."""
+    out = []
+    for o in lst or []:
+        o = o if isinstance(o, dict) else {"value": str(o)}
+        out.append({"value": str(o["value"]), "label": str(o.get("label") or o["value"])})
+    return out
+
+
+def write_sitemap(site, pages):
+    base = site["url"].rstrip("/") + "/"
+    today = datetime.date.today().isoformat()
+    urls = "\n".join(f"<url><loc>{base}{'' if p == 'index.html' else p}</loc><lastmod>{today}</lastmod></url>" for p in pages)
+    (OUT / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}\n</urlset>\n', encoding="utf-8")
+    (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {base}sitemap.xml\n", encoding="utf-8")
+
+
+def main():
+    cfg = load_config()
+    biz0 = cfg["business"]
+    d = digits(biz0["phone"])
+    a0 = biz0["address"]
+    tokens = {"phone": str(biz0["phone"]), "email": str(biz0["email"]), "company": str(biz0["name"]), "city": str(a0["city"]),
+              "state": str(a0["state"]), "region": str(a0.get("state_full") or a0["state"]), "street": str(a0["street"]),
+              "short": str(biz0.get("short_name") or biz0["name"]), "hours": hours_sentence(biz0.get("hours"))}
+    cfg = fill_tokens(cfg, tokens)
+    biz, home, site, ui, feat, est = cfg["business"], cfg["home"], cfg["site"], cfg["labels"], cfg["feature"], cfg["estimate"]
+    if not str(site.get("url", "")).startswith("http"):
+        fail("site.url must be the full web address, like https://yourname.github.io/your-repo/")
+    site["url"] = site["url"].rstrip("/") + "/"
+    est["needs"] = opts(est.get("needs"))
+    est["radios"] = [dict(r, options=opts(r.get("options"))) for r in est.get("radios") or []]
+    theme = make_theme(cfg["theme"])
+    icon = cfg["logo"].get("icon", "house")
+    feature_page = f"{slug(feat['slug'])}.html"
+    pages = ["index.html", "estimate.html", feature_page, "privacy.html", "404.html"]
+
+    services = []
+    for s in home["services"]["items"]:
+        s = dict(s)
+        s["id"] = s.get("anchor") or slug(s["title"])
+        s["page"] = feature_page if str(s.get("page", "")).lower() == "feature" else ""
+        services.append(s)
+
+    if OUT.exists():
+        shutil.rmtree(OUT)
+    OUT.mkdir()
+    hp = home["hero"]
+    hero_html = img(hp["photo"], "hero", hp.get("photo_description"))
+    stem, ws, _ = variants(hp["photo"])
+    a = biz["address"]
+    ld = {"@context": "https://schema.org", "@type": biz.get("schema_type", "LocalBusiness"), "name": biz["name"],
+          "description": f"Fictional {biz['trade']} used as a website demo." if site.get("demo") else home["search"]["description"],
+          "url": site["url"], "telephone": f"+{d[0]}-{d[1:4]}-{d[4:7]}-{d[7:]}", "email": biz["email"],
+          "address": {"@type": "PostalAddress", "streetAddress": a["street"], "addressLocality": a["city"],
+                      "addressRegion": a["state"], "postalCode": str(a["zip"]), "addressCountry": "US"},
+          "openingHoursSpecification": opening_hours(biz.get("hours"))}
+    biz["social"] = [s for s in biz.get("social") or [] if s.get("url")]  # a link with no address is simply not shown
+    if biz["social"]:
+        ld["sameAs"] = [s["url"] for s in biz["social"]]
+    env = Environment(loader=FileSystemLoader(ROOT / "templates"), autoescape=True, undefined=StrictUndefined)
+    env.filters.update(para=para, unquote=unquote)
+    ctx = dict(biz=biz, home=home, site=site, ui=ui, feat=feat, est=est, theme=theme, services=services, feature_page=feature_page,
+               img=img, arrow=ARROW, tel=f"tel:+{d}", year=datetime.date.today().year, logo=Markup(logo_svg(icon, theme)),
+               form=dict(endpoint=site.get("form_endpoint") or "", extra=site.get("form_extra_fields") or {}),
+               hero=dict(html=hero_html, avif=srcset(stem, ws, "avif"), sizes=SIZES["hero"], og=f"img/{stem}-{ws[-1]}.webp"),
+               ld_json=Markup(json.dumps(ld, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")))
+    tmp = ROOT / ".tmp"
+    tmp.mkdir(exist_ok=True)
+    for page in pages:
+        tpl = "feature.html" if page == feature_page else page
+        h = env.get_template(tpl).render(page=page, B="" if page == "index.html" else "./", **ctx)
+        assert "{{" not in h and "{%" not in h, page
+        (tmp / page).write_text(h, encoding="utf-8")
+        subprocess.run(["npx", "--no-install", "html-minifier-terser", "--collapse-whitespace", "--conservative-collapse",
+                        "--remove-comments", "--minify-css", "true", "--minify-js", "true",
+                        "-o", str(OUT / page), str(tmp / page)], check=True, cwd=ROOT)
+        (OUT / page).write_text(sep((OUT / page).read_text(encoding="utf-8")), encoding="utf-8")
+    for f in (ROOT / "static").iterdir():
+        shutil.copy(f, OUT / f.name)
+    (OUT / "chat-config.json").write_text(json.dumps(chat_config(cfg["chat"], biz), ensure_ascii=False, indent=1), encoding="utf-8")
+    (OUT / "favicon.svg").write_text(logo_svg(icon, theme, root_svg=True), encoding="utf-8")
+    logo_png(icon, theme, OUT / "apple-touch-icon.png")
+    write_sitemap(site, [p for p in pages if p != "404.html"])
+    (OUT / ".nojekyll").write_text("")
+    for w in WARN:
+        print("warning:", w)
+    print("built", len(pages), "pages,", len(list((OUT / "img").iterdir())), "images ->", OUT)
+
+
+if __name__ == "__main__":
+    main()
