@@ -88,5 +88,25 @@ class Config(unittest.TestCase):
                 build.make_theme({"primary": "#14301f", "accent": "#2e7d32", **bad})
 
 
+class Menu(unittest.TestCase):
+    def menu(self, text="Two eggs any style with toast"):
+        return {"nav_label": "Menu", "button": "See the menu", "title": "Menu", "intro": "Hi", "sections": [{"title": "Breakfast", "items": [{"name": "Eggs", "text": text, "tags": ["V"]}]}]}
+
+    def test_dishes_and_descriptions_are_accepted(self):
+        out = build.check_menu(self.menu("Two eggs any style, hash browns and toast. Ask for 3 slices."))
+        self.assertEqual(out["sections"][0]["id"], "breakfast")
+
+    def test_prices_are_refused(self):
+        for bad in ("Two eggs for $9", "Two eggs 9.50", "Only 8 dollars", "€5 extra"):
+            with self.assertRaises(SystemExit, msg=bad):
+                build.check_menu(self.menu(bad))
+
+    def test_a_dish_needs_a_description(self):
+        m = self.menu()
+        m["sections"][0]["items"][0]["text"] = ""
+        with self.assertRaises(SystemExit):
+            build.check_menu(m)
+
+
 if __name__ == "__main__":
     unittest.main()

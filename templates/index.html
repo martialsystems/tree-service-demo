@@ -25,7 +25,7 @@
 <p class="eyebrow">{{ home.hero.eyebrow }}</p>
 <h1 id="h1">{{ home.hero.headline }}</h1>
 <p class="lede">{{ home.hero.intro }}</p>
-<div class="acts"><a class="btn" href="estimate.html">{{ ui.cta_long }}</a><a class="btn ghost" href="{{ tel }}">Call {{ biz.phone }}</a></div>
+<div class="acts"><a class="btn" href="estimate.html">{{ ui.cta_long }}</a><a class="btn ghost" href="{{ tel }}">Call {{ biz.phone }}</a>{% if menu_page %}<a class="btn ghost" href="{{ menu_page }}">{{ menu.button }}</a>{% endif %}</div>
 {% if home.hero.highlights %}<ul class="proof">{% for x in home.hero.highlights %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
 </div>
 <figure class="hero-img">{{ hero.html }}{% if home.hero.photo_caption %}<figcaption>{{ home.hero.photo_caption }}</figcaption>{% endif %}</figure>

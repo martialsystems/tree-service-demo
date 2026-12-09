@@ -32,7 +32,7 @@
 <div class="fld"><label for="f-email">Email <span class="hint">(optional)</span></label><input id="f-email" name="email" type="email" autocomplete="email"></div>
 <div class="fld" data-req="town"><label for="f-town">Town</label><select id="f-town" name="town" aria-describedby="e-town"><option value="">Choose one</option>{% for t in home.service_area.towns %}<option>{{ t }}</option>{% endfor %}<option>Somewhere else</option></select><p class="err" id="e-town"></p></div>
 </div>
-<div class="fld"><label for="f-addr">Street address <span class="hint">(optional, helps us plan the visit)</span></label><input id="f-addr" name="addr" type="text" autocomplete="address-line1"></div>
+{% if est.get('ask_address', true) %}<div class="fld"><label for="f-addr">Street address <span class="hint">(optional, helps us plan the visit)</span></label><input id="f-addr" name="addr" type="text" autocomplete="address-line1"></div>{% endif %}
 {% if est.selects %}<div class="row c2">{% for s in est.selects %}<div class="fld"><label for="f-{{ s.name }}">{{ s.label }}</label><select id="f-{{ s.name }}" name="{{ s.name }}">{% for o in s.options %}<option>{{ o }}</option>{% endfor %}</select></div>
 {% endfor %}</div>{% endif %}
 {% for r in est.radios %}<fieldset class="fld"><legend>{{ r.legend }}</legend><div class="opts">{% for o in r.options %}<label class="opt"><input type="radio" name="{{ r.name }}" value="{{ o.value }}"{% if o.value == r.default %} checked{% endif %}><span>{{ o.label }}</span></label>{% endfor %}</div></fieldset>

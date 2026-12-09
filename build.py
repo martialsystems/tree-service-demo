@@ -54,6 +54,43 @@ def slug(s):
     return re.sub(r"[^a-z0-9]+", "-", str(s).lower()).strip("-") or "item"
 
 
+PRICE = re.compile(r"[$€£]\s?\d|\b\d+\.\d{2}\b|\b\d+\s?(?:dollars|bucks)\b", re.I)
+
+
+def _strings(node):
+    if isinstance(node, str):
+        yield node
+    elif isinstance(node, list):
+        for x in node:
+            yield from _strings(x)
+    elif isinstance(node, dict):
+        for x in node.values():
+            yield from _strings(x)
+
+
+def check_menu(menu):
+    """The optional menu page lists dishes and descriptions only. Prices are refused on purpose (see CUSTOMIZE.md)."""
+    for key in ("nav_label", "button", "title", "intro", "sections"):
+        if not menu.get(key):
+            fail(f"menu.{key} is missing")
+    ids = set()
+    for sec in menu["sections"]:
+        if not sec.get("title") or not sec.get("items"):
+            fail("every menu section needs a title and a list of items")
+        sec["id"] = sec.get("id") or slug(sec["title"])
+        if sec["id"] in ids:
+            fail(f"two menu sections share the id '{sec['id']}'")
+        ids.add(sec["id"])
+        for it in sec["items"]:
+            if not it.get("name") or not it.get("text"):
+                fail(f"every dish in '{sec['title']}' needs a name and a description")
+            it["tags"] = [str(t) for t in it.get("tags") or []]
+    for text in _strings(menu):
+        if PRICE.search(text):
+            fail(f"menu text looks like a price: '{text[:60]}'. This template lists dishes and descriptions only, with no prices. Ask in person or by phone.")
+    return menu
+
+
 def digits(phone):
     d = re.sub(r"\D", "", str(phone))
     if len(d) == 10:
@@ -173,6 +210,13 @@ ICONS = {  # drawn on a 38 x 38 grid. ("line", points, width, colour)  ("poly", 
     "snowflake": _spokes(19, 19, 13) + [("poly", _arc(19, 19, 3.2, 0, 360, 12), "white")],
     "flame": [("poly", [(19, 4), (27, 15), (29, 24), (24, 32), (14, 32), (9, 24), (11, 16), (15, 20), (16, 12)], "accent"),
               ("poly", [(19, 32), (14, 29), (15, 24), (19, 20), (23, 24), (24, 29)], "white")],
+    "sparkle": [("poly", [(19, 5), (22.5, 15.5), (33, 19), (22.5, 22.5), (19, 33), (15.5, 22.5), (5, 19), (15.5, 15.5)], "accent"),
+                ("poly", _arc(19, 19, 2.4, 0, 360, 10), "white")],
+    "cup": [("poly", [(9, 14), (27, 14), (26, 28), (10, 28)], "accent"), ("line", [(27, 17), (31, 17), (31, 23), (26.5, 23)], 2.6, "accent"),
+            ("line", [(15, 5), (15, 10)], 2.2, "white"), ("line", [(21, 5), (21, 10)], 2.2, "white"), ("line", [(8, 31.5), (28, 31.5)], 2.4, "white")],
+    "spine": [("line", [(19, 4), (19, 34)], 1.8, "white"),
+              ("poly", [(13, 6), (25, 6), (25, 11), (13, 11)], "accent"), ("poly", [(12, 13), (26, 13), (26, 18), (12, 18)], "accent"),
+              ("poly", [(11, 20), (27, 20), (27, 25), (11, 25)], "accent"), ("poly", [(12, 27), (26, 27), (26, 32), (12, 32)], "accent")],
 }
 
 
@@ -406,7 +450,11 @@ def main():
         if hp_layout == "overlay":
             SIZES["hero"] = "100vw"  # the photo fills the whole screen width, so ask for the big file
     feature_page = f"{slug(feat['slug'])}.html"
-    pages = ["index.html", "estimate.html", feature_page, "privacy.html", "404.html"]
+    menu = cfg.get("menu") or {}
+    menu_page = f"{slug(menu.get('slug', 'menu'))}.html" if menu else ""
+    if menu:
+        check_menu(menu)
+    pages = ["index.html"] + ([menu_page] if menu_page else []) + ["estimate.html", feature_page, "privacy.html", "404.html"]
 
     services = []
     for s in home["services"]["items"]:
@@ -428,12 +476,14 @@ def main():
           "address": {"@type": "PostalAddress", "streetAddress": a["street"], "addressLocality": a["city"],
                       "addressRegion": a["state"], "postalCode": str(a["zip"]), "addressCountry": "US"},
           "openingHoursSpecification": opening_hours(biz.get("hours"))}
+    if menu_page:
+        ld["hasMenu"] = site["url"] + menu_page
     biz["social"] = [s for s in biz.get("social") or [] if s.get("url")]  # a link with no address is simply not shown
     if biz["social"]:
         ld["sameAs"] = [s["url"] for s in biz["social"]]
     env = Environment(loader=FileSystemLoader(ROOT / "templates"), autoescape=True, undefined=StrictUndefined)
     env.filters.update(para=para, unquote=unquote)
-    ctx = dict(biz=biz, home=home, site=site, ui=ui, feat=feat, est=est, theme=theme, services=services, feature_page=feature_page,
+    ctx = dict(biz=biz, home=home, site=site, ui=ui, feat=feat, est=est, theme=theme, services=services, feature_page=feature_page, menu=menu, menu_page=menu_page,
                img=img, arrow=ARROW, tel=f"tel:+{d}", year=datetime.date.today().year, logo=Markup(logo_svg(icon, theme)),
                form=dict(endpoint=site.get("form_endpoint") or "", extra=site.get("form_extra_fields") or {}),
                hero=dict(html=hero_html, avif=srcset(stem, ws, "avif"), sizes=SIZES["hero"], og=f"img/{stem}-{ws[-1]}.webp"),
@@ -441,7 +491,7 @@ def main():
     tmp = ROOT / ".tmp"
     tmp.mkdir(exist_ok=True)
     for page in pages:
-        tpl = "feature.html" if page == feature_page else page
+        tpl = "feature.html" if page == feature_page else "menu.html" if page == menu_page else page
         h = env.get_template(tpl).render(page=page, B="" if page == "index.html" else "./", **ctx)
         assert "{{" not in h and "{%" not in h, page
         assert "&#34;" not in h.split("</style>")[0], f"{page}: a CSS value was HTML-escaped"
@@ -453,6 +503,8 @@ def main():
         if page == "index.html" and hp.get("layout") == "overlay":
             built = (OUT / page).read_text(encoding="utf-8")
             assert ".hero.overlay{position:relative" in built and ".hero.overlay .hero-img{position:absolute" in built, "the minifier dropped a full-width hero rule"
+    if menu_page:
+        assert ".dishes{" in (OUT / menu_page).read_text(encoding="utf-8"), "the minifier dropped the menu rules"
     for f in (ROOT / "static").iterdir():
         shutil.copy(f, OUT / f.name)
     (OUT / "chat-config.json").write_text(json.dumps(chat_config(cfg["chat"], biz), ensure_ascii=False, indent=1), encoding="utf-8")
