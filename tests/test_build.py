@@ -88,6 +88,13 @@ class Config(unittest.TestCase):
                 build.make_theme({"primary": "#14301f", "accent": "#2e7d32", **bad})
 
 
+class Chat(unittest.TestCase):
+    def test_numeric_keywords_become_text(self):
+        out = build.chat_config({"items": [{"k": [911, "help"], "a": "x"}], "answers": [{"k": [24, "open"], "a": "y"}]}, {"name": "B"})
+        self.assertEqual(out["items"][0]["k"], ["911", "help"])
+        self.assertEqual(out["answers"][0]["k"], ["24", "open"])
+
+
 class Menu(unittest.TestCase):
     def menu(self, text="Two eggs any style with toast"):
         return {"nav_label": "Menu", "button": "See the menu", "title": "Menu", "intro": "Hi", "sections": [{"title": "Breakfast", "items": [{"name": "Eggs", "text": text, "tags": ["V"]}]}]}

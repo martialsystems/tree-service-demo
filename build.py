@@ -401,12 +401,12 @@ def chat_config(chat, biz):
     default_np = chat.get("no_price")
     items = []
     for it in chat.get("items") or []:
-        it = dict(it)
+        it = dict(it, k=[str(w) for w in it.get("k") or []])  # a keyword like 911 is read by YAML as a number
         if it.pop("free", False) is False and default_np and "noPrice" not in it:
             it["noPrice"] = default_np
         items.append(it)
     out["items"] = items
-    out["answers"] = chat.get("answers") or []
+    out["answers"] = [dict(a, k=[str(w) for w in a.get("k") or []]) for a in chat.get("answers") or []]
     return out
 
 
