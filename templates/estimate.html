@@ -20,7 +20,8 @@
 <div class="form-grid">
 <div>
 {% if site.demo and not form.endpoint %}<p class="demo-note" id="demo-note"><b>This is a demo form.</b> Nothing you enter is sent or saved. A live site would send the request to the company's office and confirm by text or email.</p>{% endif %}
-<form id="req" novalidate{% if form.endpoint %} data-endpoint="{{ form.endpoint }}"{% endif %}{% if site.demo and not form.endpoint %} aria-describedby="demo-note"{% endif %}>
+{% if biz.get('disclaimer') %}<p class="form-disc"><b>{{ biz.get('disclaimer_label') or 'Please note' }}:</b> {{ biz.disclaimer }}</p>
+{% endif %}<form id="req" novalidate{% if form.endpoint %} data-endpoint="{{ form.endpoint }}"{% endif %}{% if site.demo and not form.endpoint %} aria-describedby="demo-note"{% endif %}>
 <fieldset class="fld" data-req="need"><legend>{{ est.needs_legend }}</legend><div class="opts tiles">
 {% for n in est.needs %}<label class="opt"><input type="radio" name="need" value="{{ n.value }}"><span>{{ n.label }}</span></label>
 {% endfor %}</div><p class="err" id="e-need"></p></fieldset>

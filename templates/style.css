@@ -85,6 +85,8 @@ nav.main a:hover{color:var(--acc);text-decoration:underline}
 .tag{display:inline-block;margin-left:8px;padding:1px 8px;font-size:.72rem;font-weight:800;letter-spacing:.05em;border:1px solid var(--ring);background:var(--tint);color:var(--acc-d);border-radius:999px;vertical-align:2px}
 @media (min-width:700px){.dishes{grid-template-columns:1fr 1fr}}
 @media (min-width:960px){.msec-grid.has-photo{grid-template-columns:minmax(0,1fr) 380px;gap:48px;align-items:start}}
+.form-disc{border-left:4px solid var(--acc);background:var(--tint);padding:14px 18px;margin:0 0 20px;border-radius:0 var(--r) var(--r) 0;font-size:.95rem;color:var(--ink)}
+.disc{margin:0 0 14px}
 .strip{background:var(--soft);border-bottom:1px solid var(--line)}
 .strip ul{list-style:none;margin:0;padding:0 0 8px;display:grid;grid-template-columns:1fr 1fr;gap:0}
 .strip li{padding:16px 12px 16px 0;border-top:1px solid var(--line)}
