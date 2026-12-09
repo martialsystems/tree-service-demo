@@ -40,8 +40,8 @@ business:
   short_name: Hollowell                               # short form used inside sentences
   trade: tree service company                         # used in demo notices and the privacy page
   schema_type: LocalBusiness                          # for Google. Leave as is.
-  phone: (614) 555-0142                               # 10 digits; every call button uses it
-  email: office@hollowell-tree.example
+  phone: (219) 207-2847                               # 10 digits; every call button uses it
+  email: Sam@martialsys.net
   license: Fully insured · Workers' compensation coverage     # optional footer line, or ""
   address:
     street: 880 Quarry Lane
