@@ -403,6 +403,8 @@ def main():
     if hp_layout := home["hero"].get("layout", "split"):
         if hp_layout not in ("split", "overlay"):
             fail("home.hero.layout must be split or overlay")
+        if hp_layout == "overlay":
+            SIZES["hero"] = "100vw"  # the photo fills the whole screen width, so ask for the big file
     feature_page = f"{slug(feat['slug'])}.html"
     pages = ["index.html", "estimate.html", feature_page, "privacy.html", "404.html"]
 
@@ -448,6 +450,9 @@ def main():
                         "--remove-comments", "--minify-css", "true", "--minify-js", "true",
                         "-o", str(OUT / page), str(tmp / page)], check=True, cwd=ROOT)
         (OUT / page).write_text(sep((OUT / page).read_text(encoding="utf-8")), encoding="utf-8")
+        if page == "index.html" and hp.get("layout") == "overlay":
+            built = (OUT / page).read_text(encoding="utf-8")
+            assert ".hero.overlay{position:relative" in built and ".hero.overlay .hero-img{position:absolute" in built, "the minifier dropped a full-width hero rule"
     for f in (ROOT / "static").iterdir():
         shutil.copy(f, OUT / f.name)
     (OUT / "chat-config.json").write_text(json.dumps(chat_config(cfg["chat"], biz), ensure_ascii=False, indent=1), encoding="utf-8")
