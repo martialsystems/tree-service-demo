@@ -71,8 +71,10 @@ theme:
   accent: "#2e7d32"         # buttons and highlights. Must be dark enough for white text.
   accent_light: "#9bd8a4"   # accent used on dark backgrounds. Optional.
   link: ""                  # text link colour. Leave "" to use a darker accent.
+  heading_font: sans         # headline font: sans | serif | rounded (system fonts, nothing to download)
+  radius: 4                 # corner rounding in pixels: 0 = square, up to 24 = very round
 logo:
-  icon: tree                # tree | gable | house | hammer | wrench   (the small mark by the name)
+  icon: tree                # tree | gable | house | hammer | wrench | drop | bolt | leaf | snowflake | flame
 
 # ---------- 4. BUTTON AND MENU WORDS ---------------------------------------------------
 labels:
@@ -101,6 +103,7 @@ home:
     share_text: "Tree removal, pruning, stump grinding and storm cleanup in {city}, {region}."
 
   hero:                                               # the first screen
+    layout: split                                     # split = text beside the photo, overlay = text over a full-width photo
     eyebrow: "Tree removal and care · {city}, {region}"
     headline: Big trees, handled safely, and your yard left cleaner than we found it.
     intro: >-

@@ -14,7 +14,7 @@ Hollowell Tree Care and Fenwick Hollow, Ohio are fictional. The address, phone n
 
 - `site`: web address, demo notices on or off, form endpoint, footer credit
 - `business`: name, tagline, phone, email, address, opening hours, licence line, social links
-- `theme` and `logo`: three colours (with automatic contrast checks) and a logo mark
+- `theme` and `logo`: three colours (with automatic contrast checks), headline font, corner rounding and one of ten logo marks
 - `labels`: menu and button wording
 - `home`: search text, hero, at-a-glance strip, tree removal, pruning and trimming, stump grinding, storm and emergency work, and tree health checks, call-to-action band, why us, process, reviews, service area, FAQ, bottom banner
 - `feature`: the storm and emergency page

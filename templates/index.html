@@ -20,7 +20,7 @@
 {% include "_header.html" %}
 <main id="main">
 
-<section class="hero" aria-labelledby="h1"><div class="wrap">
+<section class="hero{% if home.hero.layout|default('split') == 'overlay' %} overlay{% endif %}" aria-labelledby="h1"><div class="wrap">
 <div class="hero-copy">
 <p class="eyebrow">{{ home.hero.eyebrow }}</p>
 <h1 id="h1">{{ home.hero.headline }}</h1>

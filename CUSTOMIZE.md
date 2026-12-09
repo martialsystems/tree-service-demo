@@ -7,7 +7,7 @@ Everything on the site (name, phone, hours, services, reviews, FAQ, colours, for
 1. Open `site.config.yml` (on GitHub, click the file, then the pencil icon).
 2. Change the words after each colon. Every section has a short note above it saying what it controls. Keep the indentation, and wrap text in "quotes" if it contains a colon.
 3. Start at the top with `site:` (web address, demo switch, form address) and `business:` (name, phone, email, address, hours). The phone number, email, company name, city and street are typed once; write `{phone}`, `{email}`, `{company}`, `{short}`, `{city}`, `{region}`, `{state}` or `{street}` anywhere else and they fill themselves in.
-4. Pick colours in `theme:` and a small logo mark in `logo:`. The build refuses colours that are too light to read and tells you which one.
+4. Pick colours in `theme:` and a small logo mark in `logo:` (ten marks to choose from). `heading_font` (sans, serif or rounded) and `radius` (corner rounding) change the feel without any design work, and `home.hero.layout` switches the first screen between a photo beside the text and a full-width photo behind it. The build refuses colours that are too light to read and tells you which one.
 5. Rewrite `home:` (the main page), `feature:` (the storm and emergency page), `estimate:` (the quote form) and `chat:` (answers for the little chat button).
 
 ## 2. Swap the photos

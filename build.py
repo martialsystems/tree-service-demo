@@ -9,6 +9,7 @@ Nothing here needs editing to re-brand the site: change site.config.yml and the 
 import datetime
 import hashlib
 import json
+import math
 import pathlib
 import re
 import shutil
@@ -75,6 +76,13 @@ def fill_tokens(node, tokens):
     return node
 
 
+FONTS = {  # system fonts only: nothing is downloaded, so pages stay fast and private
+    "sans": 'system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif',
+    "serif": 'Georgia,"Iowan Old Style","Palatino Linotype",Palatino,"Times New Roman",serif',
+    "rounded": 'ui-rounded,"SF Pro Rounded","Hiragino Maru Gothic ProN",Quicksand,Nunito,system-ui,"Segoe UI",Roboto,Arial,sans-serif',
+}
+
+
 # ---------- colours ----------
 def rgb(h):
     h = str(h).strip().lstrip("#")
@@ -120,11 +128,37 @@ def make_theme(t):
     link = rgb(t["link"]) if t.get("link") else acc_d
     if contrast(link, white) < 4.5:
         fail("theme.link is too light to read on white. Pick a darker link colour.")
-    return dict(primary=hexs(primary), primary2=hexs(mix(primary, white, 0.08)), accent=hexs(accent), accent_dark=hexs(acc_d),
+    font = t.get("heading_font") or "sans"
+    if font not in FONTS:
+        fail(f"theme.heading_font '{font}' is not one of: {', '.join(FONTS)}")
+    radius = t.get("radius", 4)
+    if not isinstance(radius, (int, float)) or not 0 <= radius <= 24:
+        fail("theme.radius must be a number from 0 to 24 (pixels of corner rounding)")
+    return dict(font=FONTS[font], radius=radius, primary=hexs(primary), primary2=hexs(mix(primary, white, 0.08)), accent=hexs(accent), accent_dark=hexs(acc_d),
                 accent_light=hexs(acc_l), link=hexs(link), tint=hexs(mix(accent, white, 0.9)), ring=hexs(mix(accent, white, 0.68)))
 
 
 # ---------- logo mark ----------
+def _arc(cx, cy, r, a0, a1, n=14):
+    return [(cx + r * math.cos(math.radians(a0 + (a1 - a0) * i / n)), cy + r * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
+
+
+def _lens(p0, p1, bulge):
+    """A leaf shape: two arcs between p0 and p1. bulge is the arc height as a fraction of the length."""
+    (x0, y0), (x1, y1) = p0, p1
+    mx, my, dx, dy = (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0
+    nx, ny = -dy, dx
+    n = 14
+    top = [(x0 + dx * t / n + nx * bulge * math.sin(math.pi * t / n), y0 + dy * t / n + ny * bulge * math.sin(math.pi * t / n)) for t in range(n + 1)]
+    bot = [(x0 + dx * t / n - nx * bulge * math.sin(math.pi * t / n), y0 + dy * t / n - ny * bulge * math.sin(math.pi * t / n)) for t in range(n, -1, -1)]
+    return top + bot[1:-1]
+
+
+def _spokes(cx, cy, r, count=3):
+    return [("line", [(cx + r * math.cos(math.pi * k / count), cy + r * math.sin(math.pi * k / count)),
+                      (cx - r * math.cos(math.pi * k / count), cy - r * math.sin(math.pi * k / count))], 2.6, "accent") for k in range(count)]
+
+
 ICONS = {  # drawn on a 38 x 38 grid. ("line", points, width, colour)  ("poly", points, colour)
     "gable": [("line", [(7, 22), (19, 11), (31, 22)], 3.4, "accent"), ("line", [(11, 27.5), (27, 27.5)], 2.4, "white")],
     "tree": [("poly", [(19, 6), (28, 18), (10, 18)], "accent"), ("poly", [(19, 12), (30, 26), (8, 26)], "accent"),
@@ -133,6 +167,12 @@ ICONS = {  # drawn on a 38 x 38 grid. ("line", points, width, colour)  ("poly", 
     "house": [("poly", [(19, 7), (31, 18), (27, 18), (27, 30), (11, 30), (11, 18), (7, 18)], "accent"),
               ("poly", [(16.5, 30), (16.5, 22), (21.5, 22), (21.5, 30)], "primary")],
     "wrench": [("line", [(11, 29), (24, 16)], 4.2, "white"), ("line", [(20, 10), (28, 18)], 6.2, "accent")],
+    "drop": [("poly", [(19, 5)] + _arc(19, 23, 10, -48, 228, 24), "accent"), ("poly", _arc(15.5, 24, 3, 0, 360, 10), "white")],
+    "bolt": [("poly", [(23, 4), (10, 21), (17.5, 21), (14, 34), (28, 15.5), (20, 15.5)], "accent")],
+    "leaf": [("poly", _lens((9, 29), (30, 8), 0.3), "accent"), ("line", [(8, 31), (19, 20)], 2.6, "white")],
+    "snowflake": _spokes(19, 19, 13) + [("poly", _arc(19, 19, 3.2, 0, 360, 12), "white")],
+    "flame": [("poly", [(19, 4), (27, 15), (29, 24), (24, 32), (14, 32), (9, 24), (11, 16), (15, 20), (16, 12)], "accent"),
+              ("poly", [(19, 32), (14, 29), (15, 24), (19, 20), (23, 24), (24, 29)], "white")],
 }
 
 
@@ -360,6 +400,9 @@ def main():
     est["radios"] = [dict(r, options=opts(r.get("options"))) for r in est.get("radios") or []]
     theme = make_theme(cfg["theme"])
     icon = cfg["logo"].get("icon", "house")
+    if hp_layout := home["hero"].get("layout", "split"):
+        if hp_layout not in ("split", "overlay"):
+            fail("home.hero.layout must be split or overlay")
     feature_page = f"{slug(feat['slug'])}.html"
     pages = ["index.html", "estimate.html", feature_page, "privacy.html", "404.html"]
 
@@ -399,6 +442,7 @@ def main():
         tpl = "feature.html" if page == feature_page else page
         h = env.get_template(tpl).render(page=page, B="" if page == "index.html" else "./", **ctx)
         assert "{{" not in h and "{%" not in h, page
+        assert "&#34;" not in h.split("</style>")[0], f"{page}: a CSS value was HTML-escaped"
         (tmp / page).write_text(h, encoding="utf-8")
         subprocess.run(["npx", "--no-install", "html-minifier-terser", "--collapse-whitespace", "--conservative-collapse",
                         "--remove-comments", "--minify-css", "true", "--minify-js", "true",

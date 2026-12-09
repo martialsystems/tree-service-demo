@@ -65,6 +65,28 @@ class Config(unittest.TestCase):
         self.assertEqual(build.opts(["A", {"value": "B", "label": "Bee"}]),
                          [{"value": "A", "label": "A"}, {"value": "B", "label": "Bee"}])
 
+    def test_every_logo_mark_draws_in_three_colours(self):
+        th = build.make_theme({"primary": "#14301f", "accent": "#2e7d32", "accent_light": "#9bd8a4"})
+        for name in build.ICONS:
+            svg = build.logo_svg(name, th)
+            self.assertIn("<svg", svg, name)
+            self.assertIn("#9bd8a4", svg, name)
+
+    def test_unknown_logo_mark_is_refused_with_the_choices(self):
+        th = build.make_theme({"primary": "#14301f", "accent": "#2e7d32"})
+        with self.assertRaises(SystemExit):
+            build.logo_svg("nope", th)
+
+    def test_heading_font_and_corner_radius(self):
+        th = build.make_theme({"primary": "#14301f", "accent": "#2e7d32", "heading_font": "serif", "radius": 16})
+        self.assertEqual(th["radius"], 16)
+        self.assertIn("Georgia", th["font"])
+        default = build.make_theme({"primary": "#14301f", "accent": "#2e7d32"})
+        self.assertEqual((default["radius"], default["font"]), (4, build.FONTS["sans"]))
+        for bad in ({"heading_font": "comic"}, {"radius": 40}, {"radius": "round"}):
+            with self.assertRaises(SystemExit):
+                build.make_theme({"primary": "#14301f", "accent": "#2e7d32", **bad})
+
 
 if __name__ == "__main__":
     unittest.main()
